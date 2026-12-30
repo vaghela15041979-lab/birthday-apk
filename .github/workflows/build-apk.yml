@@ -1,0 +1,43 @@
+name: Build Birthday APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Extract project
+        run: |
+          mkdir -p build-source
+          unzip -q "sensor-328-diagnostic-suite (2).zip" -d build-source
+          cd build-source
+          chmod +x gradlew
+
+      - name: Build debug APK
+        working-directory: build-source
+        run: ./gradlew --no-daemon assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: birthday-apk
+          path: build-source/app/build/outputs/apk/debug/app-debug.apk
